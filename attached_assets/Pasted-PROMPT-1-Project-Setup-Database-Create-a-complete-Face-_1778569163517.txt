@@ -1,0 +1,113 @@
+PROMPT 1 - Project Setup & Database
+Create a complete Face Recognition Attendance System in Python with these features:
+
+DATABASE SCHEMA:
+- Users table: id, name, role (teacher/student), face_encoding, photo, registered_date, is_active
+- Attendance table: id, user_id, date, check_in_time, check_out_time, status
+- Admin table: username, password_hash
+- Security_log table: id, timestamp, snapshot, status (known/unknown)
+
+Use SQLite database. Create all tables with proper relationships.
+Also create a database initialization script.
+
+PROMPT 2 - Face Registration Module
+Create a Python face registration module using face_recognition library with:
+
+1. ADMIN LOGIN:
+   - Password protected admin panel
+   - Default admin: username="admin", password="admin123" (hashed with bcrypt)
+   - Session management
+
+2. REGISTER NEW PERSON:
+   - Input: Name, Role (Teacher/Student), ID Number
+   - Capture 5 photos from webcam for better accuracy
+   - Generate face encoding and store in database
+   - Show preview before saving
+
+3. MANAGE PERSONS:
+   - View all registered persons
+   - Activate/Deactivate accounts
+   - Delete person
+   - Update information
+
+Use tkinter for GUI. Connect to SQLite database.
+
+PROMPT 3 - Face Detection & Attendance
+Create a real-time face recognition attendance system in Python:
+
+1. CAMERA MODULE:
+   - Open webcam feed
+   - Detect faces in real-time using face_recognition library
+   - Match with database encodings
+   - Show name and confidence score on video feed
+
+2. ATTENDANCE MARKING:
+   - Auto mark attendance when face recognized
+   - Record check-in time (first detection)
+   - Record check-out time (last detection before leaving)
+   - Prevent duplicate attendance (only mark once per day)
+   - Show "Welcome [Name]!" message on screen
+
+3. TIMING SYSTEM:
+   - School/College timing slots configurable
+   - Late mark if arrived after set time
+   - Calculate total hours present
+
+4. UNKNOWN PERSON:
+   - Show "UNKNOWN - ACCESS DENIED" alert in RED
+   - Capture snapshot automatically
+   - Log in security_log table
+   - Optional: Sound alert
+
+Use OpenCV for video processing, face_recognition for detection.
+
+PROMPT 4 - Security System
+Create a security module for face recognition system:
+
+1. ENTRY CONTROL:
+   - Only registered + active persons can "enter"
+   - Unknown faces trigger alert
+   - Save snapshot of unknown persons with timestamp
+
+2. ADMIN FEATURES:
+   - View security logs
+   - See snapshots of unknown persons
+   - Add unknown person to system directly from log
+   - Export security report
+
+3. NOTIFICATIONS:
+   - On-screen alert for unknown person
+   - Sound alarm (beep)
+   - Log entry in database
+
+Integrate with existing SQLite database and OpenCV camera module.
+
+PROMPT 5 - Admin Dashboard & Reports
+Create an Admin Dashboard using Tkinter/Flask for face recognition attendance system:
+
+1. DASHBOARD HOME:
+   - Today's attendance count (Teachers + Students)
+   - Total registered persons
+   - Absent list for today
+   - Security alerts count
+
+2. ATTENDANCE REPORTS:
+   - Date-wise attendance
+   - Person-wise attendance history  
+   - Monthly summary
+   - Export to Excel/CSV
+   - Filter by: Date, Role (Teacher/Student), Department
+
+3. TIMING REPORTS:
+   - Check-in / Check-out times
+   - Late arrivals
+   - Early departures
+   - Total hours calculation
+
+4. ADMIN SETTINGS:
+   - Change admin password
+   - Set school timing (e.g., 8:00 AM - 3:00 PM)
+   - Configure late threshold time
+   - Backup database
+
+Connect to SQLite. Use pandas for report generation, openpyxl for Excel export.

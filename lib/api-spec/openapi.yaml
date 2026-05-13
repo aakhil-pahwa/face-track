@@ -1,0 +1,794 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: Face Recognition Attendance System API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: admin
+    description: Admin authentication
+  - name: users
+    description: Registered persons management
+  - name: attendance
+    description: Attendance records
+  - name: security
+    description: Security logs
+  - name: dashboard
+    description: Dashboard analytics
+  - name: settings
+    description: System settings
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /admin/login:
+    post:
+      operationId: adminLogin
+      tags: [admin]
+      summary: Admin login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminLoginInput"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSession"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/logout:
+    post:
+      operationId: adminLogout
+      tags: [admin]
+      summary: Admin logout
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /admin/me:
+    get:
+      operationId: getAdminMe
+      tags: [admin]
+      summary: Get current admin session
+      responses:
+        "200":
+          description: Current admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSession"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/password:
+    patch:
+      operationId: changeAdminPassword
+      tags: [admin]
+      summary: Change admin password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordInput"
+      responses:
+        "200":
+          description: Password changed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Invalid current password
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List all registered persons
+      parameters:
+        - in: query
+          name: role
+          schema:
+            type: string
+            enum: [teacher, student]
+        - in: query
+          name: isActive
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+    post:
+      operationId: createUser
+      tags: [users]
+      summary: Register a new person with face encoding
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserInput"
+      responses:
+        "201":
+          description: User registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /users/{id}:
+    get:
+      operationId: getUser
+      tags: [users]
+      summary: Get user by ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateUser
+      tags: [users]
+      summary: Update user information
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdate"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteUser
+      tags: [users]
+      summary: Delete a user
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /users/{id}/status:
+    patch:
+      operationId: toggleUserStatus
+      tags: [users]
+      summary: Toggle user active/inactive status
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserStatusInput"
+      responses:
+        "200":
+          description: Status updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/recognize:
+    post:
+      operationId: recognizeFace
+      tags: [users]
+      summary: Recognize a face from descriptor and return matched user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FaceRecognizeInput"
+      responses:
+        "200":
+          description: Recognition result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecognitionResult"
+
+  /attendance:
+    get:
+      operationId: listAttendance
+      tags: [attendance]
+      summary: List attendance records with optional filters
+      parameters:
+        - in: query
+          name: date
+          schema:
+            type: string
+        - in: query
+          name: userId
+          schema:
+            type: integer
+        - in: query
+          name: role
+          schema:
+            type: string
+        - in: query
+          name: startDate
+          schema:
+            type: string
+        - in: query
+          name: endDate
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Attendance list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AttendanceRecord"
+
+  /attendance/today:
+    get:
+      operationId: getTodayAttendance
+      tags: [attendance]
+      summary: Get today's attendance summary
+      responses:
+        "200":
+          description: Today summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TodaySummary"
+
+  /attendance/checkin:
+    post:
+      operationId: markCheckIn
+      tags: [attendance]
+      summary: Mark check-in for a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckInInput"
+      responses:
+        "201":
+          description: Check-in recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceRecord"
+        "409":
+          description: Already checked in today
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /attendance/checkout:
+    post:
+      operationId: markCheckOut
+      tags: [attendance]
+      summary: Mark check-out for a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckOutInput"
+      responses:
+        "200":
+          description: Check-out recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceRecord"
+        "404":
+          description: No check-in found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /attendance/report:
+    get:
+      operationId: getAttendanceReport
+      tags: [attendance]
+      summary: Get detailed attendance report with user info
+      parameters:
+        - in: query
+          name: startDate
+          schema:
+            type: string
+        - in: query
+          name: endDate
+          schema:
+            type: string
+        - in: query
+          name: role
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Report data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AttendanceReportRow"
+
+  /security-logs:
+    get:
+      operationId: listSecurityLogs
+      tags: [security]
+      summary: List security logs
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [known, unknown]
+        - in: query
+          name: limit
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Security logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SecurityLog"
+    post:
+      operationId: createSecurityLog
+      tags: [security]
+      summary: Create a security log entry (unknown face alert)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SecurityLogInput"
+      responses:
+        "201":
+          description: Log created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SecurityLog"
+
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [dashboard]
+      summary: Get dashboard overview statistics
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      summary: Get system settings
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+    patch:
+      operationId: updateSettings
+      tags: [settings]
+      summary: Update system settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsUpdate"
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required: [status]
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+      required: [success]
+
+    AdminLoginInput:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+      required: [username, password]
+
+    AdminSession:
+      type: object
+      properties:
+        username:
+          type: string
+        loggedIn:
+          type: boolean
+      required: [username, loggedIn]
+
+    ChangePasswordInput:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+        newPassword:
+          type: string
+      required: [currentPassword, newPassword]
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        role:
+          type: string
+          enum: [teacher, student]
+        idNumber:
+          type: string
+        photo:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+        registeredDate:
+          type: string
+        faceDescriptor:
+          type: ["string", "null"]
+      required: [id, name, role, idNumber, isActive, registeredDate]
+
+    UserInput:
+      type: object
+      properties:
+        name:
+          type: string
+        role:
+          type: string
+          enum: [teacher, student]
+        idNumber:
+          type: string
+        photo:
+          type: string
+        faceDescriptor:
+          type: string
+      required: [name, role, idNumber]
+
+    UserUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        role:
+          type: string
+          enum: [teacher, student]
+        idNumber:
+          type: string
+        photo:
+          type: string
+        faceDescriptor:
+          type: string
+
+    UserStatusInput:
+      type: object
+      properties:
+        isActive:
+          type: boolean
+      required: [isActive]
+
+    FaceRecognizeInput:
+      type: object
+      properties:
+        descriptor:
+          type: string
+          description: JSON array of 128 float values from face-api.js
+      required: [descriptor]
+
+    RecognitionResult:
+      type: object
+      properties:
+        matched:
+          type: boolean
+        user:
+          $ref: "#/components/schemas/User"
+        distance:
+          type: ["number", "null"]
+      required: [matched]
+
+    AttendanceRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        date:
+          type: string
+        checkInTime:
+          type: ["string", "null"]
+        checkOutTime:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [present, late, absent]
+        userName:
+          type: ["string", "null"]
+        userRole:
+          type: ["string", "null"]
+      required: [id, userId, date, status]
+
+    TodaySummary:
+      type: object
+      properties:
+        date:
+          type: string
+        totalPresent:
+          type: integer
+        totalTeachers:
+          type: integer
+        totalStudents:
+          type: integer
+        totalLate:
+          type: integer
+        absentList:
+          type: array
+          items:
+            $ref: "#/components/schemas/User"
+        recentCheckins:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttendanceRecord"
+      required: [date, totalPresent, totalTeachers, totalStudents, totalLate, absentList, recentCheckins]
+
+    CheckInInput:
+      type: object
+      properties:
+        userId:
+          type: integer
+        snapshot:
+          type: ["string", "null"]
+      required: [userId]
+
+    CheckOutInput:
+      type: object
+      properties:
+        userId:
+          type: integer
+      required: [userId]
+
+    AttendanceReportRow:
+      type: object
+      properties:
+        userId:
+          type: integer
+        userName:
+          type: string
+        userRole:
+          type: string
+        idNumber:
+          type: string
+        date:
+          type: string
+        checkInTime:
+          type: ["string", "null"]
+        checkOutTime:
+          type: ["string", "null"]
+        status:
+          type: string
+        totalHours:
+          type: ["number", "null"]
+      required: [userId, userName, userRole, idNumber, date, status]
+
+    SecurityLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        timestamp:
+          type: string
+        snapshot:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [known, unknown]
+        userId:
+          type: ["integer", "null"]
+        notes:
+          type: ["string", "null"]
+      required: [id, timestamp, status]
+
+    SecurityLogInput:
+      type: object
+      properties:
+        snapshot:
+          type: string
+        status:
+          type: string
+          enum: [known, unknown]
+        userId:
+          type: integer
+        notes:
+          type: string
+      required: [status]
+
+    DashboardStats:
+      type: object
+      properties:
+        todayPresent:
+          type: integer
+        todayTeachers:
+          type: integer
+        todayStudents:
+          type: integer
+        totalRegistered:
+          type: integer
+        totalTeachers:
+          type: integer
+        totalStudents:
+          type: integer
+        securityAlertsToday:
+          type: integer
+        securityAlertsTotal:
+          type: integer
+        weeklyAttendance:
+          type: array
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+              count:
+                type: integer
+            required: [date, count]
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttendanceRecord"
+      required: [todayPresent, todayTeachers, todayStudents, totalRegistered, totalTeachers, totalStudents, securityAlertsToday, securityAlertsTotal, weeklyAttendance, recentActivity]
+
+    Settings:
+      type: object
+      properties:
+        schoolStartTime:
+          type: string
+        schoolEndTime:
+          type: string
+        lateThresholdMinutes:
+          type: integer
+        schoolName:
+          type: string
+      required: [schoolStartTime, schoolEndTime, lateThresholdMinutes, schoolName]
+
+    SettingsUpdate:
+      type: object
+      properties:
+        schoolStartTime:
+          type: string
+        schoolEndTime:
+          type: string
+        lateThresholdMinutes:
+          type: integer
+        schoolName:
+          type: string

@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Face Recognition Attendance"
+version = "1.0.0"
+id = "artifacts/face-attendance"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18477
+
+[services.development]
+run = "pnpm --filter @workspace/face-attendance run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/face-attendance", "run", "build" ]
+publicDir = "artifacts/face-attendance/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18477"
+BASE_PATH = "/"
